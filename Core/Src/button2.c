@@ -43,8 +43,11 @@ void button_irq_handler(button_t *b, uint8_t pressed)
 		{
 
 
-			if ((!b->r_busy_state || now - b->r_last_event <= b->s_button_pause_time) && b->r_pressed_count < b->s_max_pressed_count)
-				b->r_pressed_count++;
+			if ((!b->r_busy_state || now - b->r_last_event <= b->s_button_pause_time))
+			{
+				if (b->r_pressed_count < b->s_max_pressed_count)
+				   b->r_pressed_count++;
+			}
 
 			b->r_busy_state = RB_INPROGRESS; // First strike
 

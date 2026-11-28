@@ -206,13 +206,14 @@ int main(void)
     uint32_t last_alarm_time = 0;
     uint32_t last_oled_update = 0;
 
+    init_button(&button);
 
     button.h_button_port = GPIOB;
     button.h_button_pin = GPIO_PIN_13;
 
     button.s_max_pressed_count = 3;
 
-    init_button(&button);
+
 
     //alarm_init();
     //uint8_t g_rx_byte;
@@ -261,7 +262,7 @@ int main(void)
 
         if (bstate)
         {
-            if (bstate >=4 )
+            if (bstate == RB_HOLD )
             {
                 reset_delay(&delay);
                 muted = 0;
