@@ -32,11 +32,12 @@ typedef struct
 
 detector_entry_t detectors[DETECTOR_TABLE_SIZE];
 
-static delay_t delay;
-static button_t button;
-static uint8_t bstate = 0;
+static delay_t delay;      // Delayer, soon to be used
+static button_t button;    // Button structure
+static uint8_t bstate = 0; // State of button
 
-static uint8_t muted = 0;
+static bool draw_full = false;   // Service mode
+static uint8_t muted = 0;        // No alert
 
 
 __weak void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
@@ -116,6 +117,37 @@ static void detector_table_update(fpv_packet_t *p)
     detectors[idx].fpv_score = p->fpv_score;
     detectors[idx].noise_floor = p->noise_floor;
     detectors[idx].last_seen = HAL_GetTick();
+}
+
+static void draw_detector_full(fpv_packet_t *p)
+{
+	uint8_t y = 0;
+	ssd1306_clear();
+
+	char msg[40];
+
+	sprintf(msg,"Score: %d", p->fpv_score);
+	ssd1306_print(0,y,msg);
+
+	sprintf(msg,"Noisefloor: %d", p->noise_floor);
+	ssd1306_print(0,10,msg);
+
+	sprintf(msg,"RMS: %d", p->rms);
+	ssd1306_print(0,20,msg);
+
+	sprintf(msg,"Peak: %d", p->peak);
+	ssd1306_print(0,30,msg);
+
+	sprintf(msg,"Seq: %d", p->seq);
+		ssd1306_print(0,40,msg);
+
+	if (p->threat)
+	{
+		sprintf(msg,"Alerta !!!");
+		ssd1306_print(0,50,msg);
+	}
+
+	ssd1306_update();
 }
 
 static void draw_detector_table(uint8_t my_id)
@@ -206,12 +238,14 @@ int main(void)
     uint32_t last_alarm_time = 0;
     uint32_t last_oled_update = 0;
 
+    fpv_packet_t last_packet;
+
     init_button(&button);
 
     button.h_button_port = GPIOB;
     button.h_button_pin = GPIO_PIN_13;
 
-    button.s_max_pressed_count = 3;
+    button.s_max_pressed_count = 4;
 
 
 
@@ -231,8 +265,15 @@ int main(void)
             {
                 if (packet.receiver_id == my_id)
                 {
-                    detector_table_update(&packet);
-                    draw_detector_table(my_id);
+                	last_packet = packet;
+
+                	if (!draw_full)
+                	{
+                      detector_table_update(&packet);
+                      draw_detector_table(my_id);
+                	}
+                	else
+                		draw_detector_full(&packet);
 
                     if (packet.threat && !muted)
                     {
@@ -253,7 +294,11 @@ int main(void)
 
         if (HAL_GetTick() - last_oled_update > 1000)
         {
-            draw_detector_table(my_id);
+        	if (!draw_full)
+                draw_detector_table(my_id);
+        	else
+        		draw_detector_full(&last_packet);
+
             last_oled_update = HAL_GetTick();
         }
 
@@ -266,11 +311,20 @@ int main(void)
             {
                 reset_delay(&delay);
                 muted = 0;
+                draw_full = false;
             }
             else
             {
-            	muted = bstate*15;  // Once - 15 sec, Twice - 30 sec, Three times - 45 sec, HOLD - unmute
-            	set_delay(&delay, muted*1000);
+            	if (bstate<=3)
+            	{
+            	   muted = bstate*15;  // Once - 15 sec, Twice - 30 sec, Three times - 45 sec, HOLD - unmute
+            	   set_delay(&delay, muted*1000);
+            	}
+            	else
+            	{
+            		draw_full = !draw_full;
+            		muted = 0;
+            	}
             }
 
         }
