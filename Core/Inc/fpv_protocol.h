@@ -18,6 +18,7 @@ typedef struct __attribute__((packed))
     uint16_t peak;
     uint16_t fpv_score;
     uint16_t noise_floor;
+    uint8_t fpv_ratio;
     uint16_t seq;
     uint8_t crc;
 } fpv_packet_t;
@@ -35,6 +36,7 @@ void fpv_packet_make(
     uint16_t peak,
     uint16_t fpv_score,
     uint16_t noise_floor,
+	uint8_t fpv_ratio,
     uint16_t seq
 );
 

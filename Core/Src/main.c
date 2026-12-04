@@ -126,7 +126,7 @@ static void draw_detector_full(fpv_packet_t *p)
 
 	char msg[40];
 
-	sprintf(msg,"Score: %d", p->fpv_score);
+	sprintf(msg,"Score: %d (%d)", p->fpv_score, p->fpv_ratio);
 	ssd1306_print(0,y,msg);
 
 	sprintf(msg,"Noisefloor: %d", p->noise_floor);
@@ -238,7 +238,7 @@ int main(void)
     uint32_t last_alarm_time = 0;
     uint32_t last_oled_update = 0;
 
-    fpv_packet_t last_packet;
+    fpv_packet_t last_packet = {0};
 
     init_button(&button);
 
