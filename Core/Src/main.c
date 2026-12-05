@@ -54,6 +54,11 @@ typedef struct
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 #define DETECTOR_TABLE_SIZE 6
+
+// Thresholds for detectors activity
+#define DETECTOR_STANDBY_TIME 20
+#define DETECTOR_OFFLINE_TIME 60
+
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -228,6 +233,12 @@ static void draw_detector_table(uint8_t my_id)
         if (muted)
         	sprintf(msg,"X%2d",muted);
 
+        if (age > DETECTOR_STANDBY_TIME)
+        	sprintf(msg,"OFF");
+
+        if (age > DETECTOR_OFFLINE_TIME)
+        	detectors[i].active = 0;
+
         ssd1306_print(24, y, msg);
 
         ssd1306_print_num(54, y, "", detectors[i].fpv_score);
@@ -331,11 +342,10 @@ int main(void)
                 {
                 	last_packet = packet;
 
+                	detector_table_update(&packet);
+
                 	if (!draw_full)
-                	{
-                      detector_table_update(&packet);
-                      draw_detector_table(my_id);
-                	}
+                		draw_detector_table(my_id);
                 	else
                 		draw_detector_full(&packet);
 
