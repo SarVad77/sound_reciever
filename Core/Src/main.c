@@ -123,12 +123,17 @@ static uint8_t read_receiver_dip(void)
 
 static void buzzer_on(void)
 {
-    HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET);
+	if (!(muted & 1))
+		HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_SET);
+	if (!(muted & 2))
+		HAL_GPIO_WritePin(LAKUCHKA_GPIO_Port, LAKUCHKA_Pin, GPIO_PIN_SET);
+
 }
 
 static void buzzer_off(void)
 {
     HAL_GPIO_WritePin(BUZZER_GPIO_Port, BUZZER_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(LAKUCHKA_GPIO_Port, LAKUCHKA_Pin, GPIO_PIN_RESET);
 }
 
 
@@ -195,15 +200,38 @@ static void draw_detector_full(fpv_packet_t *p)
 		ssd1306_print(0,50,msg);
 	}
 
+	sprintf(msg," ");
+	switch (muted)
+	{
+	  case 1: {sprintf(msg,"B"); break;}
+	  case 2: {sprintf(msg,"L"); break;}
+	  case 3: {sprintf(msg,"A"); break;}
+	}
+
+	ssd1306_print(90,50,msg);
+
 	ssd1306_update();
 }
 
 static void draw_detector_table(uint8_t my_id)
 {
+	char msg[40];
+	char msg_litera[2];
+
+	sprintf(msg_litera," ");
+	switch (muted)
+	{
+		  case 1: {sprintf(msg_litera,"B"); break;}
+		  case 2: {sprintf(msg_litera,"L"); break;}
+		  case 3: {sprintf(msg_litera,"A"); break;}
+	}
+
+	sprintf(msg,"RX:%d%s",my_id, msg_litera);
     ssd1306_clear();
 
-    ssd1306_print(0, 0, "RX:");
-    ssd1306_print_num(20, 0, "", my_id);
+	ssd1306_print(0, 0, msg);
+    //ssd1306_print(0, 0, "RX:");
+    //ssd1306_print_num(20, 0, "", my_id);
     ssd1306_print(42, 0, "ID S SCORE");
 	ssd1306_update();
 
@@ -230,8 +258,6 @@ static void draw_detector_table(uint8_t my_id)
         else
         	sprintf(msg,"OK ");
 
-        if (muted)
-        	sprintf(msg,"X%2d",muted);
 
         if (age > DETECTOR_STANDBY_TIME)
         	sprintf(msg,"OFF");
@@ -349,7 +375,7 @@ int main(void)
                 	else
                 		draw_detector_full(&packet);
 
-                    if (packet.threat && !muted)
+                    if (packet.threat)
                     {
                         buzzer_on();
                         last_alarm_time = HAL_GetTick();
@@ -391,20 +417,16 @@ int main(void)
             {
             	if (bstate<=3)
             	{
-            	   muted = bstate*15;  // Once - 15 sec, Twice - 30 sec, Three times - 45 sec, HOLD - unmute
-            	   set_delay(&delay, muted*1000);
+            	   muted = bstate; // Set mute mode
             	}
             	else
             	{
-            		draw_full = !draw_full;
-            		muted = 0;
+            		draw_full = !draw_full; // Switch draw mode
             	}
             }
 
         }
 
-        if (get_delay(&delay))
-        	muted = 0;
 
     /* USER CODE END WHILE */
 
@@ -476,7 +498,7 @@ static void MX_I2C1_Init(void)
   hi2c1.Instance = I2C1;
   hi2c1.Init.ClockSpeed = 400000;
   hi2c1.Init.DutyCycle = I2C_DUTYCYCLE_2;
-  hi2c1.Init.OwnAddress1 = 0;
+  hi2c1.Init.OwnAddress1 = 240;
   hi2c1.Init.AddressingMode = I2C_ADDRESSINGMODE_7BIT;
   hi2c1.Init.DualAddressMode = I2C_DUALADDRESS_DISABLE;
   hi2c1.Init.OwnAddress2 = 0;
@@ -543,7 +565,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOB_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, LoRa_M0_Pin|LoRa_M1_Pin|BUZZER_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOB, LoRa_M0_Pin|LoRa_M1_Pin|BUZZER_Pin|LAKUCHKA_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : ADDR0_RX_Pin ADDR1_RX_Pin ADDR2_RX_Pin */
   GPIO_InitStruct.Pin = ADDR0_RX_Pin|ADDR1_RX_Pin|ADDR2_RX_Pin;
@@ -551,8 +573,8 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : LoRa_M0_Pin LoRa_M1_Pin BUZZER_Pin */
-  GPIO_InitStruct.Pin = LoRa_M0_Pin|LoRa_M1_Pin|BUZZER_Pin;
+  /*Configure GPIO pins : LoRa_M0_Pin LoRa_M1_Pin BUZZER_Pin LAKUCHKA_Pin */
+  GPIO_InitStruct.Pin = LoRa_M0_Pin|LoRa_M1_Pin|BUZZER_Pin|LAKUCHKA_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
