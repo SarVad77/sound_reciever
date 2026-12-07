@@ -44,6 +44,7 @@ typedef struct
     uint8_t threat;
     uint16_t rms;
     uint16_t fpv_score;
+    uint8_t fpv_ratio;
     uint16_t noise_floor;
     uint32_t last_seen;
     uint8_t active;
@@ -149,6 +150,7 @@ static void detector_table_update(fpv_packet_t *p)
             detectors[i].threat = p->threat;
             detectors[i].rms = p->rms;
             detectors[i].fpv_score = p->fpv_score;
+            detectors[i].fpv_ratio = p->fpv_ratio;
             detectors[i].noise_floor = p->noise_floor;
             detectors[i].last_seen = HAL_GetTick();
             return;
@@ -168,6 +170,7 @@ static void detector_table_update(fpv_packet_t *p)
     detectors[idx].threat = p->threat;
     detectors[idx].rms = p->rms;
     detectors[idx].fpv_score = p->fpv_score;
+    detectors[idx].fpv_ratio = p->fpv_ratio;
     detectors[idx].noise_floor = p->noise_floor;
     detectors[idx].last_seen = HAL_GetTick();
 }
@@ -179,7 +182,7 @@ static void draw_detector_full(fpv_packet_t *p)
 
 	char msg[40];
 
-	sprintf(msg,"Score: %d (%d)", p->fpv_score, p->fpv_ratio);
+	sprintf(msg,"Sco: %d (%d)", p->fpv_score, p->fpv_ratio);
 	ssd1306_print(0,y,msg);
 
 	sprintf(msg,"NFL: %d", p->noise_floor);
@@ -196,9 +199,12 @@ static void draw_detector_full(fpv_packet_t *p)
 
 	if (p->threat)
 	{
-		sprintf(msg,"Alerta !!!");
+		sprintf(msg,"Alert !!!");
 		ssd1306_print(0,50,msg);
 	}
+
+	sprintf(msg,"TX:%d",p->detector_id);
+	ssd1306_print(89,50,msg);
 
 	sprintf(msg," ");
 	switch (muted)
@@ -208,7 +214,10 @@ static void draw_detector_full(fpv_packet_t *p)
 	  case 3: {sprintf(msg,"A"); break;}
 	}
 
-	ssd1306_print(90,50,msg);
+	if (msg[0]!=' ')
+		ssd1306_print_inverted(120,0,msg);
+	else
+		ssd1306_print(120,0,msg);
 
 	ssd1306_update();
 }
@@ -226,13 +235,23 @@ static void draw_detector_table(uint8_t my_id)
 		  case 3: {sprintf(msg_litera,"A"); break;}
 	}
 
-	sprintf(msg,"RX:%d%s",my_id, msg_litera);
-    ssd1306_clear();
 
+    ssd1306_clear();
+    sprintf(msg,"RX:%d",my_id);
 	ssd1306_print(0, 0, msg);
     //ssd1306_print(0, 0, "RX:");
     //ssd1306_print_num(20, 0, "", my_id);
-    ssd1306_print(42, 0, "ID S SCORE");
+
+	if (msg_litera[0]!=' ')
+		ssd1306_print_inverted(35, 0, msg_litera);
+	else
+		ssd1306_print(35, 0, msg_litera);
+
+    ssd1306_print(49, 0, "SCORE");
+    ssd1306_print(96, 0, "AGE");
+
+    sprintf(msg,"%s",msg_litera);
+
 	ssd1306_update();
 
 
@@ -265,10 +284,11 @@ static void draw_detector_table(uint8_t my_id)
         if (age > DETECTOR_OFFLINE_TIME)
         	detectors[i].active = 0;
 
-        ssd1306_print(24, y, msg);
+        ssd1306_print(22, y, msg);
 
-        ssd1306_print_num(54, y, "", detectors[i].fpv_score);
-        ssd1306_print_num(100, y, "", age);
+
+        ssd1306_print_num(49, y, "", detectors[i].fpv_score);
+        ssd1306_print_num(96, y, "", age);
     }
 
     ssd1306_update();

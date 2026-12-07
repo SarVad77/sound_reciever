@@ -81,3 +81,14 @@ void ssd1306_set_current_font(int i_font, int i_permanent)
     _current_font = i_font;
     _permanent_font = i_permanent;
 }
+
+void ssd1306_print_inverted(
+    uint8_t x,
+    uint8_t y,
+    const char *s)
+{
+    ssd1306_InvertColors();
+    ssd1306_print (x,y,s);
+    ssd1306_InvertColors();
+}
+

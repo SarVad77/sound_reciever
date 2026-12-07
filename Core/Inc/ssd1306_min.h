@@ -30,4 +30,11 @@ void ssd1306_print_num(
 
 void ssd1306_set_current_font(int i_font, int i_permanent);
 
+void ssd1306_print_inverted(
+    uint8_t x,
+    uint8_t y,
+    const char *s
+);
+
+
 #endif
