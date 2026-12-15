@@ -29,6 +29,7 @@ void fpv_packet_make(
     uint16_t peak,
     uint16_t fpv_score,
     uint16_t noise_floor,
+	uint8_t fpv_ratio,
     uint16_t seq
 )
 {
@@ -43,6 +44,7 @@ void fpv_packet_make(
     p->peak = peak;
     p->fpv_score = fpv_score;
     p->noise_floor = noise_floor;
+    p->fpv_ratio = fpv_ratio;
     p->seq = seq;
 
     p->crc = fpv_crc8((uint8_t *)p, FPV_PACKET_SIZE - 1);

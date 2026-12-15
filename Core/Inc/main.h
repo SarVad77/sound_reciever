@@ -54,6 +54,7 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN EFP */
 
+
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
@@ -71,6 +72,11 @@ void Error_Handler(void);
 #define LoRa_AUX_GPIO_Port GPIOB
 #define BUZZER_Pin GPIO_PIN_10
 #define BUZZER_GPIO_Port GPIOB
+#define KNOBKA_Int_Pin GPIO_PIN_13
+#define KNOBKA_Int_GPIO_Port GPIOB
+#define KNOBKA_Int_EXTI_IRQn EXTI15_10_IRQn
+#define LAKUCHKA_Pin GPIO_PIN_14
+#define LAKUCHKA_GPIO_Port GPIOB
 #define SCREEN_SCL_Pin GPIO_PIN_6
 #define SCREEN_SCL_GPIO_Port GPIOB
 #define SCREEN_SDA_Pin GPIO_PIN_7
